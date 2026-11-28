@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { motion, AnimatePresence, useScroll, useTransform, useSpring, useMotionTemplate, useMotionValue, useAnimationFrame } from "framer-motion";
 import { ArrowDown, ArrowUpRight, Download, X, FileText, ImagePlus, Linkedin, Instagram, Github, Music2, Send, MessageSquarePlus, Check } from "lucide-react";
+import { SUPABASE_URL, SUPABASE_KEY } from "./config.js";
 
 
 const U = (id, w = 1400) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=80`;
@@ -117,6 +118,21 @@ const PORTFOLIO_DATA = {
 };
 
 const CONTACT_EMAIL = "ibrahimajah2006@gmail.com";
+
+// ---- Comments (Supabase). Values live in src/config.js; if still empty, comments stay local to the visitor.
+const SB_BASE = String(SUPABASE_URL || "").replace(/\/+$/, "");
+const CLOUD = /^https:\/\//.test(SB_BASE) && String(SUPABASE_KEY || "").length > 20 && !String(SUPABASE_KEY).includes("PASTE");
+const sb = (path, opt = {}) => fetch(`${SB_BASE}/rest/v1/${path}`, {
+  ...opt,
+  headers: { apikey: SUPABASE_KEY, ...(String(SUPABASE_KEY).startsWith("eyJ") ? { Authorization: `Bearer ${SUPABASE_KEY}` } : {}), "Content-Type": "application/json", ...(opt.headers || {}) },
+});
+const ago = (iso) => {
+  const s = Math.max(1, (Date.now() - new Date(iso).getTime()) / 1000);
+  if (s < 3600) return `${Math.max(1, Math.floor(s / 60))} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
+  if (s < 2592000) return `${Math.floor(s / 86400)}d ago`;
+  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+};
 const D = PORTFOLIO_DATA;
 const HL = "rgba(255,255,255,0.12)";
 const HLL = "rgba(17,17,19,0.12)";
@@ -604,7 +620,17 @@ const Btn = ({ children, className = "mt-3.5", ...r }) => <button {...r} classNa
 function Contact() {
   const [sent, setSent] = useState(false);
   const [comments, setComments] = useState(D.comments);
-  const [c, setC] = useState({ text: "", name: "", role: "", avatar: "" });
+  const [c, setC] = useState({ text: "", name: "", role: "", hp: "" });
+  const [status, setStatus] = useState("idle");
+  useEffect(() => {
+    if (!CLOUD) return;
+    let live = true;
+    sb("comments?select=name,title,message,created_at&approved=eq.true&order=created_at.desc&limit=50")
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((rows) => { if (live) setComments(rows.map((m) => ({ name: m.name, role: m.title || "Visitor", time: ago(m.created_at), text: m.message }))); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, []);
   const sendMail = (e) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
@@ -613,12 +639,26 @@ function Contact() {
     window.location.href = `mailto:${CONTACT_EMAIL}?subject=${subject}&body=${body}`;
     setSent(true);
   };
-  const upload = (e) => { const f = e.target.files?.[0]; if (f) setC((v) => ({ ...v, avatar: URL.createObjectURL(f) })); };
-  const post = (e) => {
+  const post = async (e) => {
     e.preventDefault();
-    if (!c.text.trim() || !c.name.trim()) return;
-    setComments((l) => [{ name: c.name, role: c.role || "Visitor", time: "Just now", text: c.text, avatar: c.avatar }, ...l]);
-    setC({ text: "", name: "", role: "", avatar: "" });
+    if (!c.text.trim() || !c.name.trim() || status === "sending") return;
+    if (c.hp) { setStatus("pending"); return; }
+    if (!CLOUD) {
+      setComments((l) => [{ name: c.name, role: c.role || "Visitor", time: "Just now", text: c.text }, ...l]);
+      setC({ text: "", name: "", role: "", hp: "" });
+      return;
+    }
+    setStatus("sending");
+    try {
+      const r = await sb("comments", {
+        method: "POST",
+        headers: { Prefer: "return=minimal" },
+        body: JSON.stringify({ name: c.name.trim().slice(0, 60), title: c.role.trim().slice(0, 60) || null, message: c.text.trim().slice(0, 500) }),
+      });
+      if (!r.ok) throw new Error("send failed");
+      setC({ text: "", name: "", role: "", hp: "" });
+      setStatus("pending");
+    } catch (_) { setStatus("error"); }
   };
   return (
     <section id="contact" className="max-w-5xl mx-auto px-4 md:px-6 py-14">
@@ -626,19 +666,16 @@ function Contact() {
         <Box title="Leave a Comment" grow className="order-2 min-[520px]:order-1 min-[520px]:col-span-6">
           <form className="flex flex-1 flex-col" onSubmit={post}>
             <div className="grid grid-cols-2 gap-3">
-              <input className="inp min-w-0" placeholder="Your Name" value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} />
-              <input className="inp min-w-0" placeholder="Role / Title" value={c.role} onChange={(e) => setC({ ...c, role: e.target.value })} />
+              <input className="inp min-w-0" placeholder="Your Name" required maxLength={60} value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} />
+              <input className="inp min-w-0" placeholder="Role / Title" maxLength={60} value={c.role} onChange={(e) => setC({ ...c, role: e.target.value })} />
             </div>
-            <textarea className="inp mt-2.5" rows={2} placeholder="Write a Comment" value={c.text} onChange={(e) => setC({ ...c, text: e.target.value })} />
+            <textarea className="inp mt-2.5" rows={2} placeholder="Write a Comment" required maxLength={500} value={c.text} onChange={(e) => setC({ ...c, text: e.target.value })} />
+            <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" value={c.hp} onChange={(e) => setC({ ...c, hp: e.target.value })} style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }} />
             <div className="flex items-center justify-between gap-3 mt-auto pt-3.5">
-              <label className="flex items-center gap-2 cursor-pointer text-xs min-w-0" style={{ color: "#52525B" }}>
-                <span className="w-8 h-8 shrink-0 rounded-full overflow-hidden flex items-center justify-center" style={{ border: `1px solid ${HLL}` }}>
-                  {c.avatar ? <img src={c.avatar} alt="" className="w-full h-full object-cover" /> : <ImagePlus size={14} />}
-                </span>
-                <span className="truncate">Photo (optional)</span>
-                <input type="file" accept="image/*" onChange={upload} className="hidden" />
-              </label>
-              <Btn type="submit" className="shrink-0 mt-0"><MessageSquarePlus size={13} />Post Comment</Btn>
+              <p className="text-xs min-w-0" style={{ color: status === "error" ? "#B91C1C" : "#52525B" }}>
+                {status === "pending" ? "Thanks! Your comment will show up once it has been approved." : status === "error" ? "Could not send. Please try again." : CLOUD ? "Comments appear after approval." : ""}
+              </p>
+              <Btn type="submit" disabled={status === "sending"} className="shrink-0 mt-0"><MessageSquarePlus size={13} />{status === "sending" ? "Sending..." : "Post Comment"}</Btn>
             </div>
           </form>
         </Box>
