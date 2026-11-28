@@ -503,7 +503,7 @@ function Portfolio({ cat, setCat, onZoom }) {
   }, []);
 
   const prog = (v) => Math.min(Math.max(v / 0.85, 0), 1);
-  const scale = useTransform(p, (v) => Math.pow(32, prog(v)));
+  const scale = useTransform(p, (v) => Math.pow(62, prog(v)));
   const rotate = useTransform(p, [0, 0.85], [0, -14]);
   const x = useTransform(p, (v) => -pt.current.dx * prog(v));
   const y = useTransform(p, (v) => -pt.current.dy * prog(v));
@@ -545,7 +545,7 @@ function Portfolio({ cat, setCat, onZoom }) {
           </DragTrack>
         </motion.div>
         <motion.div className="absolute inset-0 flex items-center justify-center pointer-events-none" style={{ opacity: wordOp, zIndex: 2 }}>
-          <motion.h2 ref={hRef} aria-label="Portfolio" className="relative inline-block whitespace-nowrap text-[15.5vw] font-extrabold leading-none tracking-tighter"
+          <motion.h2 ref={hRef} aria-label="Portfolio" className="relative inline-block whitespace-nowrap text-[8vw] font-extrabold leading-none tracking-tighter"
             style={{ ...display, color: "#F4F4F5", x, y, scale, rotate, transformOrigin: origin }}>
             P<span ref={oRef} className="relative inline-block">O<span ref={wRef} aria-hidden="true" className="absolute" style={{ left: "29%", right: "29%", top: "24%", bottom: "22%", borderRadius: "50%", background: "#F7F6F2" }} /></span>RTFOLIO
           </motion.h2>
