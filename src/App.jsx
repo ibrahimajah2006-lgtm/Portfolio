@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { motion, AnimatePresence, useScroll, useTransform, useSpring, useMotionTemplate, useMotionValue, useAnimationFrame } from "framer-motion";
-import { ArrowDown, ArrowUpRight, Download, X, FileText, ImagePlus, Linkedin, Instagram, Github, Music2, Send, MessageSquarePlus, Check } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Download, X, FileText, ImagePlus, Linkedin, Instagram, Github, Music2, Send, MessageSquarePlus, Check, Play, Pause } from "lucide-react";
 import { SUPABASE_URL, SUPABASE_KEY } from "./config.js";
 
 
@@ -169,6 +169,12 @@ body{margin:0;background:#0B0B0C}
 .btn-p{background:#F59E0B;color:#000;border:1px solid rgba(255,255,255,.4);box-shadow:0 10px 24px -6px rgba(245,158,11,.45),inset 0 1px 0 rgba(255,255,255,.5)}
 .btn-s{color:inherit;border:1px solid rgba(255,255,255,.14);box-shadow:0 8px 20px -6px rgba(0,0,0,.15),inset 0 1px 0 rgba(255,255,255,.25)}
 .light .btn-s{background:#fff;border-color:rgba(17,17,19,.08)}
+@keyframes ib-spin{to{transform:rotate(360deg)}}
+.ib-vinyl{animation:ib-spin 3.2s linear infinite;animation-play-state:paused}
+.ib-vinyl.on{animation-play-state:running}
+@keyframes ib-eq{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}
+.ib-eq{animation:ib-eq .9s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.ib-vinyl,.ib-eq{animation:none}}
 `;
 
 const Label = ({ children, className = "", style }) => (
@@ -764,6 +770,67 @@ function Footer() {
   );
 }
 
+/* Floating vinyl player (bottom-left). Put a file named music.mp3 (or .m4a / .ogg / .wav) inside src/ and it appears; with no file, nothing is shown. */
+const SONGS = import.meta.glob("./music.{mp3,m4a,ogg,wav}", { eager: true, query: "?url", import: "default" });
+const SONG_URL = Object.values(SONGS)[0];
+const SONG = { title: "Sekian, Terima Kasih", artist: "Lealona & The Jeblogs" };
+
+function MusicPlayer() {
+  const audio = useRef(null);
+  const [playing, setPlaying] = useState(false);
+  const [prog, setProg] = useState(0);
+  if (!SONG_URL) return null;
+  const toggle = () => {
+    const a = audio.current;
+    if (!a) return;
+    if (a.paused) a.play().catch(() => setPlaying(false));
+    else a.pause();
+  };
+  return (
+    <motion.div
+      className="fixed left-3 bottom-3 md:left-5 md:bottom-5 z-40 flex items-center gap-3 rounded-full p-1.5 min-[520px]:pr-5"
+      initial={{ opacity: 0, y: 24 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 1.2, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+      style={{ background: "rgba(18,18,20,0.94)", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", border: "1px solid rgba(255,255,255,0.14)", boxShadow: "0 12px 32px -8px rgba(0,0,0,0.45)" }}
+    >
+      <audio
+        ref={audio}
+        src={SONG_URL}
+        loop
+        preload="metadata"
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onTimeUpdate={(e) => { const a = e.currentTarget; if (a.duration) setProg(a.currentTime / a.duration); }}
+      />
+      <button type="button" onClick={toggle} aria-label={playing ? "Pause music" : "Play music"} className="relative shrink-0 rounded-full" style={{ width: 58, height: 58 }}>
+        <span className={`ib-vinyl${playing ? " on" : ""} absolute inset-0 rounded-full`} style={{ background: "repeating-radial-gradient(circle at 50% 50%, #17171a 0 1.5px, #0c0c0e 1.5px 3px)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.1), 0 6px 14px -4px rgba(0,0,0,0.6)" }}>
+          <span className="absolute inset-0 rounded-full" style={{ background: "conic-gradient(from 20deg, transparent 0 16%, rgba(255,255,255,0.18) 24%, transparent 32% 66%, rgba(255,255,255,0.12) 74%, transparent 82%)" }} />
+          <span className="absolute rounded-full" style={{ inset: "31%", background: AMBER, boxShadow: "inset 0 0 0 1px rgba(0,0,0,0.25)" }} />
+        </span>
+        <span className="absolute inset-0 flex items-center justify-center" style={{ color: "#0B0B0C" }}>
+          {playing ? <Pause size={11} fill="currentColor" /> : <Play size={11} fill="currentColor" style={{ marginLeft: 1 }} />}
+        </span>
+      </button>
+      <div className="hidden min-[520px]:block min-w-0 w-[168px]">
+        <div className="flex items-center gap-1.5">
+          {playing && (
+            <span className="flex items-end gap-[2px] h-2.5" aria-hidden="true">
+              {[0, 0.2, 0.4].map((d) => <span key={d} className="ib-eq w-[2px] h-full rounded-sm origin-bottom" style={{ background: AMBER, animationDelay: `${d}s` }} />)}
+            </span>
+          )}
+          <span className="text-[9.5px] uppercase tracking-[0.2em]" style={{ ...mono, color: AMBER }}>{playing ? "Now playing" : "Press play"}</span>
+        </div>
+        <div className="mt-0.5 text-[13px] font-semibold leading-tight truncate" style={{ ...display, color: "#F4F4F5" }}>{SONG.title}</div>
+        <div className="text-[11px] leading-tight truncate" style={{ color: "#A1A1AA" }}>{SONG.artist}</div>
+        <div className="mt-1.5 h-[2px] rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,0.12)" }}>
+          <div className="h-full" style={{ width: `${prog * 100}%`, background: AMBER }} />
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
 export default function App() {
   const [cat, setCat] = useState(CATS[0][0]);
   const [zoom, setZoom] = useState(null);
@@ -772,6 +839,7 @@ export default function App() {
     <div className="ib">
       <style>{CSS}</style>
       <Nav />
+      <MusicPlayer />
       <Hero />
       <About pick={pick} />
       <div className="light" style={{ background: "#F7F6F2", backgroundImage: GRID, backgroundSize: "36px 36px", color: "#111113", "--muted": "#52525B" }}>
