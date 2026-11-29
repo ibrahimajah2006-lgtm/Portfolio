@@ -77,7 +77,6 @@ const PORTFOLIO_DATA = {
     { title: "Graphic Designer & Video Editor", sub: "Freelance", date: "2024 — PRESENT", text: "Brand identity, interfaces, video editing and editorial layouts for small clients." },
     { title: "Quranic & Tajwid Instructor", sub: "TPQ Izzatul Qur'an", date: "2022 — PRESENT", text: "Taught Quran recitation, tajwid fundamentals, and foundational Islamic studies to young students." },
     { title: "Imam, Friday Khatib & Mosque Council Member", sub: "Masjid Al-Khair, Bintaro", date: "2026", text: "Led daily congregational prayers and delivered weekly Friday sermons, while serving on the mosque management board (DKM) for religious programs and community outreach." },
-    { title: "Research & Laboratory Management", sub: "BRIN", date: "2025", text: "Supported lab operations, sample handling and research documentation." },
     { title: "Lead Volunteer Coordinator", sub: "Cianjur Earthquake Humanitarian Response", date: "2025", text: "Directed field volunteer teams, managed aid deployment, and coordinated post-disaster community outreach." },
     { title: "Disaster Relief Volunteer", sub: "Cianjur Earthquake Humanitarian Response", date: "2024", text: "Assisted on-ground relief distribution, logistics coordination, and community recovery support." },
     { title: "President of OSQBS & Event Coordinator", sub: "Ponpes Fahim Qur'an Plus", date: "2023 — 2024", text: "Led student council governance and organized campus-wide religious, academic, and community events." },
@@ -112,6 +111,7 @@ const PORTFOLIO_DATA = {
     { label: "Instagram", icon: "instagram", url: "https://www.instagram.com/ibrahmfaqot_/" },
     { label: "GitHub", icon: "github", url: "https://github.com/ibrahimajah2006-lgtm" },
     { label: "TikTok", icon: "tiktok", url: "https://www.tiktok.com/@samporasoen" },
+    { label: "Discord", icon: "discord", url: "https://discord.com/users/1493254799712456857" },
   ],
   comments: [], // empty until visitors leave one
   closing: { headline: "Let's build something enduring.", note: "Open to internships, research collaborations and design commissions in 2026.", copyright: "© 2026 IBRAHIM" },
@@ -141,7 +141,10 @@ const SH_D = "0 20px 45px -12px rgba(0,0,0,0.65)";
 const GRID = "linear-gradient(to right, rgba(17,17,19,0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(17,17,19,0.045) 1px, transparent 1px)";
 const AMBER = "#F59E0B";
 const go = (id) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
-const ICONS = { linkedin: Linkedin, instagram: Instagram, github: Github, tiktok: Music2 };
+const DiscordIcon = ({ size = 14 }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z" /></svg>
+);
+const ICONS = { linkedin: Linkedin, instagram: Instagram, github: Github, tiktok: Music2, discord: DiscordIcon };
 const useSmooth = (p) => useSpring(p, { stiffness: 80, damping: 24, mass: 0.5, restDelta: 0.0005 });
 const mono = { fontFamily: "'JetBrains Mono', monospace" };
 const display = { fontFamily: "'Syne', sans-serif" };
@@ -607,12 +610,20 @@ function Gallery() {
   );
 }
 
-function Box({ title, children, className = "", compact = false, grow = false }) {
+function Box({ title, children, className = "", compact = false, grow = false, delay = 0 }) {
   return (
-    <div className={`${compact ? "p-4" : "p-4 md:p-5"} flex flex-col rounded-2xl transition-all duration-300 hover:-translate-y-0.5 ${className}`} style={{ background: "#FFFFFF", border: "1px solid rgba(17,17,19,0.06)", boxShadow: SH_L }}>
-      <Label style={{ color: "#B45309" }}>{title}</Label>
-      <div className={`mt-3 ${grow ? "flex-1 flex flex-col min-h-0" : ""}`}>{children}</div>
-    </div>
+    <motion.div
+      className={`flex ${className}`}
+      initial={{ opacity: 0, y: 32 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "0px 0px -10% 0px" }}
+      transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay }}
+    >
+      <div className={`${compact ? "p-4" : "p-4 md:p-5"} flex flex-1 min-w-0 flex-col rounded-2xl transition-all duration-300 hover:-translate-y-0.5`} style={{ background: "#FFFFFF", border: "1px solid rgba(17,17,19,0.06)", boxShadow: SH_L }}>
+        <Label style={{ color: "#B45309" }}>{title}</Label>
+        <div className={`mt-3 ${grow ? "flex-1 flex flex-col min-h-0" : ""}`}>{children}</div>
+      </div>
+    </motion.div>
   );
 }
 const Btn = ({ children, className = "mt-3.5", ...r }) => <button {...r} className={`btn btn-p inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-medium ${className}`}>{children}</button>;
@@ -622,6 +633,7 @@ function Contact() {
   const [comments, setComments] = useState(D.comments);
   const [c, setC] = useState({ text: "", name: "", role: "", hp: "" });
   const [status, setStatus] = useState("idle");
+  const lastPost = useRef(0);
   useEffect(() => {
     if (!CLOUD) return;
     let live = true;
@@ -642,7 +654,9 @@ function Contact() {
   const post = async (e) => {
     e.preventDefault();
     if (!c.text.trim() || !c.name.trim() || status === "sending") return;
-    if (c.hp) { setStatus("pending"); return; }
+    if (c.hp) { setStatus("posted"); return; }
+    if (/https?:\/\/|www\./i.test(`${c.name} ${c.role} ${c.text}`)) { setStatus("nolinks"); return; }
+    if (CLOUD && Date.now() - lastPost.current < 30000) { setStatus("wait"); return; }
     if (!CLOUD) {
       setComments((l) => [{ name: c.name, role: c.role || "Visitor", time: "Just now", text: c.text }, ...l]);
       setC({ text: "", name: "", role: "", hp: "" });
@@ -656,14 +670,16 @@ function Contact() {
         body: JSON.stringify({ name: c.name.trim().slice(0, 60), title: c.role.trim().slice(0, 60) || null, message: c.text.trim().slice(0, 500) }),
       });
       if (!r.ok) throw new Error("send failed");
+      lastPost.current = Date.now();
+      setComments((l) => [{ name: c.name.trim(), role: c.role.trim() || "Visitor", time: "Just now", text: c.text.trim() }, ...l]);
       setC({ text: "", name: "", role: "", hp: "" });
-      setStatus("pending");
+      setStatus("posted");
     } catch (_) { setStatus("error"); }
   };
   return (
     <section id="contact" className="max-w-5xl mx-auto px-4 md:px-6 py-14">
       <div className="grid grid-cols-1 min-[520px]:grid-cols-12 min-[520px]:auto-rows-fr gap-4">
-        <Box title="Leave a Comment" grow className="order-2 min-[520px]:order-1 min-[520px]:col-span-6">
+        <Box title="Leave a Comment" grow delay={0} className="order-2 min-[520px]:order-1 min-[520px]:col-span-6">
           <form className="flex flex-1 flex-col" onSubmit={post}>
             <div className="grid grid-cols-2 gap-3">
               <input className="inp min-w-0" placeholder="Your Name" required maxLength={60} value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} />
@@ -672,14 +688,14 @@ function Contact() {
             <textarea className="inp mt-2.5" rows={2} placeholder="Write a Comment" required maxLength={500} value={c.text} onChange={(e) => setC({ ...c, text: e.target.value })} />
             <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" value={c.hp} onChange={(e) => setC({ ...c, hp: e.target.value })} style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }} />
             <div className="flex items-center justify-between gap-3 mt-auto pt-3.5">
-              <p className="text-xs min-w-0" style={{ color: status === "error" ? "#B91C1C" : "#52525B" }}>
-                {status === "pending" ? "Thanks! Your comment will show up once it has been approved." : status === "error" ? "Could not send. Please try again." : CLOUD ? "Comments appear after approval." : ""}
+              <p className="text-xs min-w-0" style={{ color: ["error", "nolinks", "wait"].includes(status) ? "#B91C1C" : "#52525B" }}>
+                {status === "posted" ? "Thanks! Your comment has been posted." : status === "error" ? "Could not send. Please try again." : status === "nolinks" ? "Links are not allowed in comments." : status === "wait" ? "Please wait a moment before posting again." : ""}
               </p>
               <Btn type="submit" disabled={status === "sending"} className="shrink-0 mt-0"><MessageSquarePlus size={13} />{status === "sending" ? "Sending..." : "Post Comment"}</Btn>
             </div>
           </form>
         </Box>
-        <Box title="Get in Touch" grow className="order-1 min-[520px]:order-2 min-[520px]:col-span-6">
+        <Box title="Get in Touch" grow delay={0.08} className="order-1 min-[520px]:order-2 min-[520px]:col-span-6">
           {sent ? (
             <div className="py-4"><p className="text-xl flex items-center gap-2" style={display}><Check size={20} color="#B45309" />Message sent.</p>
               <p className="text-xs mt-2" style={{ color: "#52525B" }}>Your email app should open with the message ready. Just press send there.</p>
@@ -693,8 +709,9 @@ function Contact() {
             </form>
           )}
         </Box>
-        <Box title="Sent Comments" grow className="order-4 min-[520px]:order-3 min-[520px]:col-span-7">
-          <div className="thin overflow-y-auto pr-2 h-[210px] min-[520px]:h-0 min-[520px]:flex-1">
+        <Box title="Sent Comments" grow delay={0.16} className="order-4 min-[520px]:order-3 min-[520px]:col-span-7">
+          <div className="relative h-[210px] min-[520px]:h-auto min-[520px]:flex-1 min-[520px]:min-h-[150px]">
+          <div className="thin absolute inset-0 overflow-y-auto pr-2">
             {comments.length === 0 && (
               <div className="h-full min-h-[120px] flex flex-col items-center justify-center text-center gap-1.5">
                 <MessageSquarePlus size={18} color="#B45309" />
@@ -717,8 +734,9 @@ function Contact() {
               ))}
             </AnimatePresence>
           </div>
+          </div>
         </Box>
-        <Box title="Find Me" compact grow className="order-3 min-[520px]:order-4 min-[520px]:col-span-5">
+        <Box title="Find Me" compact grow delay={0.24} className="order-3 min-[520px]:order-4 min-[520px]:col-span-5">
           <div className="grid flex-1 grid-cols-2 grid-rows-2 gap-2">
             {D.socials.map((s, i) => (
               <a key={s.label} href={s.url} target="_blank" rel="noreferrer" className={`${D.socials.length % 2 === 1 && i === D.socials.length - 1 ? "col-span-2" : ""} btn btn-s flex items-center justify-between gap-2 px-3 py-2 text-xs font-medium hover:text-[#B45309]`}>
